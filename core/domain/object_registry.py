@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import copy
+import functools
 import inspect
 import json
 
@@ -85,13 +86,17 @@ class Registry:
         return cls.objects_dict[obj_type]
 
 
-def get_default_object_values() -> Dict[str, AllowedDefaultValueTypes]:
-    """Returns a dictionary containing the default object values."""
-    # TODO(#20401): Cache this as it is accessed many times.
-
+@functools.lru_cache(maxsize=1)
+def _get_default_object_values_cached() -> Dict[str, AllowedDefaultValueTypes]:
+    """Loads and caches default object values from JSON."""
     default_object_values: Dict[str, AllowedDefaultValueTypes] = json.loads(
         constants.get_package_file_contents(
             'extensions', feconf.OBJECT_DEFAULT_VALUES_EXTENSIONS_MODULE_PATH
         )
     )
     return default_object_values
+
+
+def get_default_object_values() -> Dict[str, AllowedDefaultValueTypes]:
+    """Returns a dictionary containing the default object values."""
+    return copy.deepcopy(_get_default_object_values_cached())
